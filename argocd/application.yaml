@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: endpoint-security-audit
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/lasyatiru/endpoint-security-audit-toolkit.git
+    targetRevision: main
+    path: helm/endpoint-audit
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: security-ops
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

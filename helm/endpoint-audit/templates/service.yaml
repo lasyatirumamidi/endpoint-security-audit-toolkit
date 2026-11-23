@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-endpoint-audit
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    app: endpoint-audit
+  ports:
+    - protocol: TCP
+      port: {{ .Values.service.port }}
+      targetPort: 8000

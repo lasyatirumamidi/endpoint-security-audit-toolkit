@@ -1,0 +1,12 @@
+services:
+  audit-api:
+    build: .
+    container_name: endpoint-audit-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - audit_data:/root/.endpoint_audit
+    restart: unless-stopped
+
+volumes:
+  audit_data:
