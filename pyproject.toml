@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "endpoint-security-audit-toolkit"
+version = "1.0.0"
+description = "Cross-platform Python endpoint security audit, risk classification, and hardening toolkit."
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+  { name = "Lasya Tirumamidi" }
+]
+dependencies = []
+
+[project.scripts]
+endpoint-audit = "audit_toolkit.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["audit_toolkit*"]
