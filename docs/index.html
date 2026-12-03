@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101712">
+    <meta name="description" content="Explore the research, design, checks, scoring, and deployment behind the Endpoint Security Audit &amp; Hardening Toolkit.">
+    <title>Endpoint Security Audit Toolkit</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101712;
+        --panel: #17211b;
+        --panel-soft: #1c2921;
+        --line: #304036;
+        --text: #f0f3eb;
+        --muted: #a4b2a7;
+        --green: #c1f17b;
+        --green-dark: #91c94a;
+        --mint: #78d6b1;
+        --amber: #f6c66b;
+        --red: #ff887d;
+        --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+
+      html { scroll-behavior: smooth; scroll-padding-top: 6rem; }
+
+      body {
+        margin: 0;
+        color: var(--text);
+        background:
+          radial-gradient(ellipse at 82% 4%, rgb(91 135 80 / 15%), transparent 34rem),
+          var(--bg);
+        font-family: var(--sans);
+        line-height: 1.65;
+      }
+
+      a { color: var(--green); text-underline-offset: 0.22em; }
+      a:hover { color: #e0ffb3; }
+      a:focus-visible, summary:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+      code, pre { font-family: var(--mono); }
+      code { color: #d3f6ad; font-size: 0.92em; }
+
+      .shell { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+
+      .topbar {
+        position: sticky;
+        z-index: 5;
+        top: 0;
+        border-bottom: 1px solid rgb(164 178 167 / 14%);
+        background: rgb(16 23 18 / 88%);
+        backdrop-filter: blur(16px);
+      }
+
+      .nav {
+        min-height: 68px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text);
+        font-size: 0.88rem;
+        font-weight: 750;
+        letter-spacing: -0.02em;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+
+      .brand-mark {
+        width: 30px;
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+        border: 1px solid rgb(193 241 123 / 45%);
+        border-radius: 9px;
+        color: var(--green);
+        font-size: 0.8rem;
+      }
+
+      .nav-links { display: flex; align-items: center; gap: 22px; }
+      .nav-links a { color: var(--muted); font-size: 0.83rem; text-decoration: none; }
+      .nav-links a:hover { color: var(--text); }
+      .nav-links .repo-link { color: var(--green); }
+
+      .hero { padding: clamp(72px, 12vw, 142px) 0 84px; }
+      .hero-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(290px, 0.75fr); align-items: center; gap: clamp(42px, 8vw, 100px); }
+      .eyebrow { color: var(--green); font: 700 0.72rem/1.4 var(--mono); letter-spacing: 0.14em; text-transform: uppercase; }
+      h1 { max-width: 760px; margin: 20px 0 22px; font-size: clamp(2.8rem, 6.7vw, 5.5rem); letter-spacing: -0.075em; line-height: 0.99; }
+      h1 span { color: var(--green); }
+      .hero-copy { max-width: 670px; margin: 0; color: #b6c1b8; font-size: clamp(1.02rem, 1.7vw, 1.2rem); }
+      .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+
+      .button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 46px;
+        padding: 0 18px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        color: var(--text);
+        background: var(--panel);
+        font-size: 0.88rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+      }
+
+      .button:hover { transform: translateY(-2px); border-color: #60725f; color: var(--text); }
+      .button.primary { border-color: var(--green); color: #162010; background: var(--green); }
+      .button.primary:hover { border-color: #d8ffac; background: #d8ffac; }
+
+      .terminal {
+        overflow: hidden;
+        border: 1px solid #35443a;
+        border-radius: 14px;
+        background: #111a14;
+        box-shadow: 0 28px 80px rgb(0 0 0 / 28%);
+        transform: rotate(1deg);
+      }
+
+      .terminal-bar { display: flex; align-items: center; gap: 7px; padding: 14px 16px; border-bottom: 1px solid #29362d; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: #556259; }
+      .terminal-title { margin-left: 7px; color: #87988c; font: 0.68rem var(--mono); }
+      .terminal-body { padding: 22px 20px 24px; font: 0.77rem/1.9 var(--mono); }
+      .prompt { color: var(--green); }
+      .terminal-dim { color: #829287; }
+      .terminal-good { color: var(--mint); }
+      .terminal-warn { color: var(--amber); }
+      .terminal-score { display: flex; justify-content: space-between; margin-top: 13px; padding-top: 13px; border-top: 1px solid #29362d; }
+
+      .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 68px; }
+      .metric { padding: 18px 20px; border: 1px solid rgb(164 178 167 / 15%); border-radius: 10px; background: rgb(23 33 27 / 62%); }
+      .metric strong { display: block; color: var(--green); font-size: 1.65rem; letter-spacing: -0.06em; line-height: 1.15; }
+      .metric span { display: block; margin-top: 5px; color: var(--muted); font-size: 0.77rem; }
+
+      section { padding: 86px 0; border-top: 1px solid rgb(164 178 167 / 12%); }
+      .section-heading { max-width: 700px; margin-bottom: 36px; }
+      .section-heading h2 { margin: 11px 0 12px; font-size: clamp(2rem, 4vw, 3.2rem); letter-spacing: -0.06em; line-height: 1.08; }
+      .section-heading p { margin: 0; color: var(--muted); }
+      .section-kicker { color: var(--green); font: 700 0.7rem var(--mono); letter-spacing: 0.13em; text-transform: uppercase; }
+
+      .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .card { padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(145deg, rgb(28 41 33 / 90%), rgb(23 33 27 / 76%)); }
+      .card h3 { margin: 0 0 9px; font-size: 1.03rem; letter-spacing: -0.025em; }
+      .card p { margin: 0; color: var(--muted); font-size: 0.91rem; }
+      .card .icon { display: inline-grid; width: 34px; height: 34px; margin-bottom: 18px; place-items: center; border: 1px solid #40513e; border-radius: 9px; color: var(--green); font: 0.78rem var(--mono); }
+      .domain-card { min-height: 203px; }
+      .domain-card .framework { display: block; margin-top: 14px; color: #bdc9bd; font: 0.69rem/1.6 var(--mono); }
+
+      .method-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; counter-reset: step; }
+      .method { position: relative; min-height: 212px; padding: 22px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel); counter-increment: step; }
+      .method::before { content: "0" counter(step); display: block; margin-bottom: 28px; color: var(--green); font: 0.75rem var(--mono); }
+      .method h3 { margin: 0 0 9px; font-size: 1rem; }
+      .method p { margin: 0; color: var(--muted); font-size: 0.85rem; }
+
+      .score-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(250px, 0.9fr); gap: 18px; align-items: stretch; }
+      .score-equation { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 24px; padding: 18px 20px; border: 1px solid #3b4c3b; border-radius: 10px; background: #131d16; font: 0.88rem var(--mono); }
+      .score-equation strong { color: var(--green); }
+      .penalty-table { width: 100%; border-collapse: collapse; text-align: left; }
+      .penalty-table th, .penalty-table td { padding: 11px 10px; border-bottom: 1px solid rgb(164 178 167 / 15%); font-size: 0.84rem; }
+      .penalty-table th { color: var(--muted); font: 0.68rem var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+      .penalty-table td:last-child, .penalty-table th:last-child { text-align: right; }
+      .sev { font-weight: 750; }
+      .critical { color: var(--red); }
+      .high { color: #ffae83; }
+      .medium { color: var(--amber); }
+      .low { color: #d4df8d; }
+      .score-bands { display: grid; align-content: center; gap: 12px; }
+      .band { display: flex; justify-content: space-between; gap: 12px; padding: 13px 15px; border: 1px solid rgb(164 178 167 / 15%); border-radius: 8px; color: var(--muted); background: #131d16; font-size: 0.84rem; }
+      .band strong { color: var(--text); }
+      .note { margin: 18px 0 0; color: var(--muted); font-size: 0.79rem; }
+
+      .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+      .pipe-step { position: relative; padding: 23px 20px; }
+      .pipe-step + .pipe-step { border-left: 1px solid var(--line); }
+      .pipe-step:not(:last-child)::after { content: "→"; position: absolute; z-index: 1; top: 50%; right: -9px; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; color: var(--green); background: var(--panel); font-size: 0.8rem; transform: translateY(-50%); }
+      .pipe-step b { display: block; margin-bottom: 8px; color: var(--green); font: 0.73rem var(--mono); }
+      .pipe-step span { color: var(--muted); font-size: 0.82rem; }
+
+      .format-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+      .tag { padding: 5px 9px; border: 1px solid #3a4b3b; border-radius: 999px; color: #d1ddcf; background: #17221a; font: 0.7rem var(--mono); }
+      .feature-list { display: grid; gap: 15px; margin: 20px 0 0; padding: 0; list-style: none; }
+      .feature-list li { display: grid; grid-template-columns: 19px 1fr; gap: 9px; color: var(--muted); font-size: 0.88rem; }
+      .feature-list li::before { content: "↗"; color: var(--green); font-weight: 800; }
+
+      .code-card { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #101813; }
+      .code-head { display: flex; justify-content: space-between; padding: 12px 17px; border-bottom: 1px solid var(--line); color: var(--muted); font: 0.68rem var(--mono); }
+      pre { overflow-x: auto; margin: 0; padding: 20px; color: #d2ded2; font-size: 0.78rem; line-height: 1.8; }
+      .code-comment { color: #839688; }
+      .code-command { color: var(--green); }
+      .setup-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(250px, 0.9fr); gap: 18px; }
+      .setup-side { display: grid; gap: 12px; }
+      .setup-side .card { padding: 19px 20px; }
+      .setup-side h3 { font-size: 0.93rem; }
+      .setup-side p { font-size: 0.81rem; }
+      .file-link { color: #d2e8c1; font-family: var(--mono); font-size: 0.78rem; text-decoration: none; }
+      .file-link:hover { color: var(--green); text-decoration: underline; }
+
+      .research-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .source { padding: 19px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+      .source a { font-weight: 700; font-size: 0.9rem; }
+      .source p { margin: 6px 0 0; color: var(--muted); font-size: 0.8rem; }
+      .disclaimer { margin-top: 20px; padding: 18px 20px; border-left: 3px solid var(--amber); border-radius: 0 8px 8px 0; color: #c5c6b7; background: rgb(246 198 107 / 7%); font-size: 0.83rem; }
+
+      .faq { border-top: 1px solid var(--line); }
+      details { border-bottom: 1px solid var(--line); }
+      summary { padding: 17px 0; color: var(--text); cursor: pointer; font-weight: 700; }
+      details p { margin: -4px 0 18px; color: var(--muted); font-size: 0.89rem; }
+
+      footer { padding: 28px 0 42px; border-top: 1px solid rgb(164 178 167 / 12%); color: var(--muted); font-size: 0.78rem; }
+      .footer-row { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+
+      @media (max-width: 800px) {
+        .hero-grid, .score-layout, .setup-grid { grid-template-columns: 1fr; }
+        .terminal { max-width: 510px; transform: none; }
+        .metrics { grid-template-columns: repeat(2, 1fr); margin-top: 46px; }
+        .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .method-grid, .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .pipe-step:nth-child(3) { border-left: 0; border-top: 1px solid var(--line); }
+        .pipe-step:nth-child(4) { border-top: 1px solid var(--line); }
+        .pipe-step:nth-child(2)::after { content: ""; }
+        .pipe-step:nth-child(3)::after { content: "→"; }
+      }
+
+      @media (max-width: 560px) {
+        .shell { width: min(100% - 28px, 1120px); }
+        .nav { min-height: 60px; }
+        .nav-links { gap: 12px; }
+        .nav-links a { font-size: 0.72rem; }
+        .nav-links a:nth-child(2), .nav-links a:nth-child(3) { display: none; }
+        .brand { font-size: 0.78rem; }
+        .hero { padding-top: 75px; }
+        .metrics, .grid-2, .grid-3, .method-grid, .pipeline, .research-list { grid-template-columns: 1fr; }
+        section { padding: 66px 0; }
+        .method { min-height: auto; }
+        .method::before { margin-bottom: 16px; }
+        .pipe-step + .pipe-step { border-top: 1px solid var(--line); border-left: 0; }
+        .pipe-step:not(:last-child)::after { top: auto; right: 18px; bottom: -9px; transform: rotate(90deg); }
+        .pipe-step:nth-child(2)::after { content: "→"; }
+        .pipe-step:nth-child(3)::after { content: "→"; }
+        .pipe-step:nth-child(4)::after { content: ""; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <nav class="shell nav" aria-label="Main navigation">
+        <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">EA</span> Endpoint Audit Toolkit</a>
+        <div class="nav-links">
+          <a href="#method">Method</a>
+          <a href="#coverage">Coverage</a>
+          <a href="#research">Research</a>
+          <a class="repo-link" href="https://github.com/lasyatirumamidi/endpoint-security-audit-toolkit" target="_blank" rel="noreferrer">View repository ↗</a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="top">
+      <div class="shell hero">
+        <div class="hero-grid">
+          <div>
+            <div class="eyebrow">Practical endpoint security · macOS / Linux / Windows</div>
+            <h1>Know what’s exposed.<br><span>Make it actionable.</span></h1>
+            <p class="hero-copy">A cross-platform security audit toolkit that turns endpoint configuration signals into prioritized findings, framework references, reports, and reviewable next steps.</p>
+            <div class="actions">
+              <a class="button primary" href="#quickstart">Explore the toolkit ↓</a>
+              <a class="button" href="https://github.com/lasyatirumamidi/endpoint-security-audit-toolkit" target="_blank" rel="noreferrer">Browse the source ↗</a>
+            </div>
+          </div>
+          <div class="terminal" aria-label="Illustrative endpoint audit report">
+            <div class="terminal-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="terminal-title">endpoint-audit · local scan</span></div>
+            <div class="terminal-body">
+              <div><span class="prompt">$</span> endpoint-audit scan --format markdown</div>
+              <div class="terminal-dim">Target: workstation-01 · macOS</div>
+              <br>
+              <div><span class="terminal-good">PASS</span> Disk encryption · FileVault</div>
+              <div><span class="terminal-good">PASS</span> Host firewall · enabled</div>
+              <div><span class="terminal-warn">HIGH</span> Pending security updates</div>
+              <div><span class="terminal-warn">MED</span> Screen lock policy</div>
+              <div class="terminal-score"><span>Posture score</span><strong>77 / 100</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="metrics" aria-label="Project capabilities">
+          <div class="metric"><strong>3</strong><span>operating system families</span></div>
+          <div class="metric"><strong>6</strong><span>audit domains</span></div>
+          <div class="metric"><strong>6</strong><span>report / action formats</span></div>
+          <div class="metric"><strong>0</strong><span>third-party Python dependencies for core CLI</span></div>
+        </div>
+      </div>
+
+      <section id="method">
+        <div class="shell">
+          <div class="section-heading">
+            <div class="section-kicker">01 / Audit methodology</div>
+            <h2>Small checks. Useful evidence. A clear path forward.</h2>
+            <p>The audit runs focused, platform-aware inspections and produces findings that can be reviewed, tracked, and routed into existing workflows.</p>
+          </div>
+          <div class="method-grid">
+            <article class="method">
+              <h3>Inspect</h3>
+              <p>Detect the host OS, then query relevant local settings, configuration files, package managers, and listening services.</p>
+            </article>
+            <article class="method">
+              <h3>Normalize</h3>
+              <p>Represent each result as a finding with a check ID, status, severity, evidence, remediation guidance, and control references.</p>
+            </article>
+            <article class="method">
+              <h3>Prioritize</h3>
+              <p>Aggregate failed-check penalties into a posture score and risk tier. Filter domains or waive selected check IDs when needed.</p>
+            </article>
+            <article class="method">
+              <h3>Act &amp; track</h3>
+              <p>Export reports, compare scans over time, generate ticket payloads, and review remediation before applying system changes.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="coverage">
+        <div class="shell">
+          <div class="section-heading">
+            <div class="section-kicker">02 / Audit coverage</div>
+            <h2>Controls that matter on the endpoint.</h2>
+            <p>The toolkit focuses on common hardening signals. Platform commands and available evidence differ; a scan is a point-in-time view, not a complete configuration assessment.</p>
+          </div>
+          <div class="grid-3">
+            <article class="card domain-card">
+              <span class="icon">01</span>
+              <h3>Patching &amp; updates</h3>
+              <p>Checks automatic update configuration on macOS, pending APT/DNF packages on Linux, and Windows hotfix history.</p>
+              <span class="framework">CIS 7.3 · NIST SI-2</span>
+            </article>
+            <article class="card domain-card">
+              <span class="icon">02</span>
+              <h3>Host firewall</h3>
+              <p>Inspects macOS Application Firewall and stealth mode, Linux UFW/firewalld, and Windows Defender Firewall profiles.</p>
+              <span class="framework">CIS 4.4 · NIST SC-7</span>
+            </article>
+            <article class="card domain-card">
+              <span class="icon">03</span>
+              <h3>Disk encryption</h3>
+              <p>Looks for FileVault, LUKS/dm-crypt, or BitLocker protection on the system volume.</p>
+              <span class="framework">CIS 3.6 · NIST SC-28</span>
+            </article>
+            <article class="card domain-card">
+              <span class="icon">04</span>
+              <h3>Administrative privileges</h3>
+              <p>Reviews local administrator membership, UID 0 accounts, root status, and passwordless sudo rules.</p>
+              <span class="framework">CIS 5.4 · NIST AC-6</span>
+            </article>
+            <article class="card domain-card">
+              <span class="icon">05</span>
+              <h3>Authentication &amp; integrity</h3>
+              <p>Checks screen-lock and remote-login settings, SSH authentication policy, Gatekeeper, SIP, and local password-policy signals.</p>
+              <span class="framework">CIS 4.3 / 4.8 / 5.2 / 10.5 · NIST AC-11 / IA-2 / CM-7 / SI-7</span>
+            </article>
+            <article class="card domain-card">
+              <span class="icon">06</span>
+              <h3>Network exposure</h3>
+              <p>Looks for selected risky listening ports, resolver entries, and the Windows SMBv1 setting.</p>
+              <span class="framework">CIS 4.1 / 4.8 · NIST SC-20 / CM-7</span>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="scoring">
+        <div class="shell">
+          <div class="section-heading">
+            <div class="section-kicker">03 / Risk model</div>
+            <h2>A transparent score, not a black box.</h2>
+            <p>Each non-passing finding deducts a fixed amount from a baseline score. Teams can see exactly what contributed to the result.</p>
+          </div>
+          <div class="score-layout">
+            <div class="card">
+              <div class="score-equation"><span>Score</span><span>=</span><strong>max(0, 100 − penalties)</strong></div>
+              <table class="penalty-table">
+                <thead><tr><th>Finding severity</th><th>Penalty per failed check</th></tr></thead>
+                <tbody>
+                  <tr><td class="sev critical">CRITICAL</td><td>25 points</td></tr>
+                  <tr><td class="sev high">HIGH</td><td>15 points</td></tr>
+                  <tr><td class="sev medium">MEDIUM</td><td>8 points</td></tr>
+                  <tr><td class="sev low">LOW</td><td>3 points</td></tr>
+                  <tr><td>PASS / INFO</td><td>0 points</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card score-bands">
+              <div class="band"><span>90–100</span><strong>LOW</strong></div>
+              <div class="band"><span>70–89</span><strong>MODERATE</strong></div>
+              <div class="band"><span>50–69</span><strong>HIGH</strong></div>
+              <div class="band"><span>0–49</span><strong>CRITICAL</strong></div>
+              <p class="note">These are project-defined triage bands. They are not calibrated probabilities, a certification result, or a substitute for organizational risk analysis.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="workflow">
+        <div class="shell">
+          <div class="section-heading">
+            <div class="section-kicker">04 / From endpoint to decision</div>
+            <h2>One report, several useful destinations.</h2>
+            <p>Scan data can stay local, power the dashboard, feed CI quality gates, or flow into security and operations tooling.</p>
+          </div>
+          <div class="pipeline" aria-label="Audit data flow">
+            <div class="pipe-step"><b>01 · COLLECT</b><span>Python checks inspect local settings and create structured findings.</span></div>
+            <div class="pipe-step"><b>02 · SCORE</b><span>Severity penalties create a posture score, summary, and risk rating.</span></div>
+            <div class="pipe-step"><b>03 · STORE / VIEW</b><span>SQLite retains scan history; the REST API serves reports to the dashboard.</span></div>
+            <div class="pipe-step"><b>04 · SHARE</b><span>Export reports, compare drift, or prepare tickets and remediation for review.</span></div>
+          </div>
+          <div class="grid-2" style="margin-top:16px">
+            <article class="card">
+              <h3>Reports &amp; integrations</h3>
+              <p>Choose an output that suits the next step, from a human-readable report to machine-ingestible findings.</p>
+              <div class="format-list"><span class="tag">JSON</span><span class="tag">Markdown</span><span class="tag">HTML</span><span class="tag">CSV</span><span class="tag">SARIF 2.1.0</span><span class="tag">Remediation script</span></div>
+              <ul class="feature-list">
+                <li>SARIF can be used with compatible code-scanning workflows.</li>
+                <li>JIRA REST API v3 payloads can be generated for selected severities.</li>
+                <li>SQLite history supports scan listing, export, and baseline comparison.</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>Drift &amp; CI quality gates</h3>
+              <p>Compare a baseline scan with a current scan to highlight new failures, resolved findings, and score change.</p>
+              <ul class="feature-list">
+                <li>Filter checks by category and exclude explicitly waived check IDs.</li>
+                <li>Fail a scan command when its score falls below a threshold.</li>
+                <li>Fail on findings at or above a chosen severity.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="quickstart">
+        <div class="shell">
+          <div class="section-heading">
+            <div class="section-kicker">05 / Try it locally</div>
+            <h2>Start with a scan. Keep the output.</h2>
+            <p>The Python CLI is designed to work with Python 3.10+ and the standard library for core auditing. Review the generated output before using any remediation.</p>
+          </div>
+          <div class="setup-grid">
+            <div class="code-card">
+              <div class="code-head"><span>TERMINAL</span><span>Python CLI</span></div>
+              <pre><span class="code-comment"># Human-readable scan</span>
+<span class="code-command">python3 -m audit_toolkit.cli scan</span>
+
+<span class="code-comment"># Export findings for another tool</span>
+<span class="code-command">python3 -m audit_toolkit.cli scan --format json --out report.json</span>
+<span class="code-command">python3 -m audit_toolkit.cli scan --format sarif --out report.sarif</span>
+
+<span class="code-comment"># Filter checks and enforce a CI gate</span>
+<span class="code-command">python3 -m audit_toolkit.cli scan \</span>
+  <span class="code-command">--categories firewall,encryption \</span>
+  <span class="code-command">--fail-below 80 --fail-on CRITICAL</span>
+
+<span class="code-comment"># Compare saved scans and review compliance summary</span>
+<span class="code-command">python3 -m audit_toolkit.cli history</span>
+<span class="code-command">python3 -m audit_toolkit.cli compare BASELINE_ID CURRENT_ID</span>
+<span class="code-command">python3 -m audit_toolkit.cli compliance</span></pre>
+            </div>
+            <div class="setup-side">
+              <article class="card">
+                <h3>Interactive dashboard</h3>
+                <p>Run the local API and the Next.js app in separate terminals. The dashboard can also import a JSON scan.</p>
+                <p style="margin-top:12px"><code>python3 -m audit_toolkit.cli serve --port 8000</code></p>
+                <p style="margin-top:7px"><code>cd dashboard &amp;&amp; npm install &amp;&amp; npm run dev</code></p>
+              </article>
+              <article class="card">
+                <h3>Run the tests</h3>
+                <p><code>python3 -m unittest discover -s tests -v</code></p>
+              </article>
+              <article class="card">
+                <h3>Explore the code</h3>
+                <p><a class="file-link" href="https://github.com/lasyatirumamidi/endpoint-security-audit-toolkit/tree/main/audit_toolkit/checks">audit_toolkit/checks/</a><br>
+                  <a class="file-link" href="https://github.com/lasyatirumamidi/endpoint-security-audit-toolkit/tree/main/audit_toolkit/reporters">audit_toolkit/reporters/</a><br>
+                  <a class="file-link" href="https://github.com/lasyatirumamidi/endpoint-security-audit-toolkit/tree/main/dashboard">dashboard/</a></p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="deployment">
+        <div class="shell">
+          <div class="section-heading">
+            <div class="section-kicker">06 / Engineering &amp; deployment</div>
+            <h2>Built to fit into the rest of the stack.</h2>
+            <p>The repository includes working examples across local development, containerization, configuration management, infrastructure as code, and delivery automation.</p>
+          </div>
+          <div class="grid-3">
+            <article class="card"><span class="icon">PY</span><h3>Audit engine &amp; API</h3><p>Modular Python checks, a CLI, a small local REST API, and SQLite-backed scan history.</p></article>
+            <article class="card"><span class="icon">UI</span><h3>Posture dashboard</h3><p>Next.js, React, and TypeScript interface for findings, filters, compliance summaries, and drift views.</p></article>
+            <article class="card"><span class="icon">CI</span><h3>Continuous integration</h3><p>GitHub Actions runs Python unit tests and type-check/build steps for the dashboard.</p></article>
+            <article class="card"><span class="icon">DK</span><h3>Docker &amp; Compose</h3><p>Container image runs the API as a non-root user; Compose persists audit data in a named volume.</p></article>
+            <article class="card"><span class="icon">IaC</span><h3>Ansible, Packer &amp; Terraform</h3><p>Linux SSH/firewall hardening, a hardened Ubuntu AMI build example, and a private, encrypted, versioned S3 reports bucket.</p></article>
+            <article class="card"><span class="icon">K8</span><h3>Helm &amp; Argo CD</h3><p>Kubernetes deployment chart with resource/security settings and an Argo CD application example for GitOps delivery.</p></article>
+          </div>
+          <p class="note">Infrastructure files are reference implementations. Review environment-specific assumptions, credentials, access controls, and operational impact before deploying them.</p>
+        </div>
+      </section>
+
+      <section id="research">
+        <div class="shell">
+          <div class="section-heading">
+            <div class="section-kicker">07 / Research &amp; references</div>
+            <h2>Grounded in established guidance.</h2>
+            <p>Check mappings connect selected endpoint observations to wider security control objectives. These primary sources provide the context behind those choices.</p>
+          </div>
+          <div class="research-list">
+            <article class="source">
+              <a href="https://www.cisecurity.org/controls/v8" target="_blank" rel="noreferrer">CIS Critical Security Controls v8 ↗</a>
+              <p>Prioritized safeguards that inform references for patching, secure configuration, account management, and network defenses.</p>
+            </article>
+            <article class="source">
+              <a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final" target="_blank" rel="noreferrer">NIST SP 800-53 Rev. 5, Update 1 ↗</a>
+              <p>Security and privacy control catalog; this project references relevant controls such as SI-2, SC-7, SC-28, AC-6, and AC-11.</p>
+            </article>
+            <article class="source">
+              <a href="https://csrc.nist.gov/pubs/sp/800/123/final" target="_blank" rel="noreferrer">NIST SP 800-123: Guide to General Server Security ↗</a>
+              <p>Background on securing systems through configuration, access control, maintenance, and operational practices.</p>
+            </article>
+            <article class="source">
+              <a href="https://www.cisa.gov/cross-sector-cybersecurity-performance-goals" target="_blank" rel="noreferrer">CISA Cross-Sector Cybersecurity Performance Goals ↗</a>
+              <p>Baseline practices for reducing common cybersecurity risks, including secure configurations, vulnerability management, and authentication.</p>
+            </article>
+            <article class="source">
+              <a href="https://support.apple.com/guide/security/welcome/web" target="_blank" rel="noreferrer">Apple Platform Security ↗</a>
+              <p>Platform security documentation covering built-in protections such as FileVault, Gatekeeper, and system integrity features.</p>
+            </article>
+            <article class="source">
+              <a href="https://learn.microsoft.com/en-us/windows/security/operating-system-security/data-protection/bitlocker/" target="_blank" rel="noreferrer">Microsoft Learn: BitLocker ↗</a>
+              <p>Windows documentation for full-volume encryption and protection of data at rest.</p>
+            </article>
+            <article class="source">
+              <a href="https://man.openbsd.org/sshd_config" target="_blank" rel="noreferrer">OpenBSD sshd_config manual ↗</a>
+              <p>Reference for SSH daemon options inspected by the Linux authentication checks.</p>
+            </article>
+            <article class="source">
+              <a href="https://docs.oasis-open.org/sarif/sarif/v2.1.0/sarif-v2.1.0.html" target="_blank" rel="noreferrer">OASIS SARIF 2.1.0 specification ↗</a>
+              <p>Standard format used by the SARIF reporter to make findings consumable by compatible security tooling.</p>
+            </article>
+          </div>
+          <div class="disclaimer"><strong>How to interpret this project:</strong> Framework identifiers are traceability aids, not proof that a full CIS Benchmark or NIST control is satisfied. Checks are intentionally narrow and may depend on permissions, OS versions, command availability, or configuration layout. Validate findings against your own policies and the authoritative guidance before making decisions.</div>
+        </div>
+      </section>
+
+      <section id="faq">
+        <div class="shell">
+          <div class="section-heading">
+            <div class="section-kicker">08 / Responsible use</div>
+            <h2>Know what the scan can—and can’t—tell you.</h2>
+          </div>
+          <div class="faq">
+            <details>
+              <summary>Does the audit automatically change endpoint settings?</summary>
+              <p>The audit checks are designed to inspect local state. Remediation output is separate: the generated script can contain suggested commands, and the included Ansible playbook changes Linux configuration when explicitly run. Review commands, backups, access paths, and impact first. Use the script’s <code>--dry-run</code> option to preview its actions.</p>
+            </details>
+            <details>
+              <summary>Is the posture score a compliance score?</summary>
+              <p>No. It is a project-defined weighted summary for triage and scan comparison. It is not a validated risk probability, audit opinion, or certification against CIS, NIST, or another standard.</p>
+            </details>
+            <details>
+              <summary>What happens when a check can’t verify a setting?</summary>
+              <p>Behavior varies by check: some emit an informational warning, while some checks may return no finding if the underlying command or file is unavailable. Treat missing evidence as a reason to verify manually, not as evidence that the control is in place.</p>
+            </details>
+            <details>
+              <summary>Can scan reports contain sensitive information?</summary>
+              <p>Yes. Reports can include hostnames, configuration evidence, account names, and other local details. Keep exports and the SQLite history protected, and review or redact evidence before sharing it. This static Pages site does not collect scan reports.</p>
+            </details>
+            <details>
+              <summary>Is this GitHub Pages site the live scan dashboard?</summary>
+              <p>No. This is a static project and research overview. Running scans and viewing live or imported report data uses the local Python API and the separate Next.js dashboard described in the repository README.</p>
+            </details>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="shell footer-row">
+        <span>Endpoint Security Audit &amp; Hardening Toolkit · Project overview</span>
+        <span>Built by Lasya Tirumamidi · <a href="https://github.com/lasyatirumamidi/endpoint-security-audit-toolkit" target="_blank" rel="noreferrer">Source on GitHub ↗</a></span>
+      </div>
+    </footer>
+  </body>
+</html>
